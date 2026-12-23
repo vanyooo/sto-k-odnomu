@@ -23,9 +23,9 @@ text=Арбуз
 people=6
 synonyms=арбузы
 ANSWER
-text=Вишня
+text=Манго
 people=4
-synonyms=вишни;вишенка
+synonyms=манги
 END
 
 QUESTION

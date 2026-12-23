@@ -18,7 +18,7 @@ public final class MainGameController {
     private final Label bank = new Label(); private final Label strikes = new Label(); private final Label info = new Label();
     private final Label firstScoreValue = new Label(); private final Label secondScoreValue = new Label();
     private final Button[] answerButtons = new Button[6]; private final ComboBox<Question> questionSelect = new ComboBox<>(); private final ComboBox<RoundType> roundTypeSelect = new ComboBox<>();
-    private Team activeTeam; private int firstPlayer; private int secondPlayer;
+    private Team activeTeam; private Team answeringTeam; private Team faceoffFirstTeam; private int faceoffFirstAnswerIndex = -1; private boolean faceoffSecondRequired; private int firstPlayer; private int secondPlayer;
 
     public MainGameController(Stage stage, GameEngine engine, List<Question> questions) { this.stage = stage; this.engine = engine; this.questions = questions; this.session = new GameSession(engine, questions); }
 
@@ -26,10 +26,7 @@ public final class MainGameController {
         session.start(); activeTeam = session.activeTeam();
         BorderPane root = new BorderPane(); root.setPadding(new Insets(18)); root.getStyleClass().add("game-screen"); root.setFocusTraversable(true);
         root.setTop(createHeader()); root.setCenter(createAnswerBoard()); root.setBottom(createControlPanel());
-        root.addEventFilter(javafx.scene.input.KeyEvent.KEY_PRESSED, event -> {
-            if (event.getCode() == KeyCode.A) { firstPlayer = (firstPlayer % 5) + 1; info.setText("К столу выходит игрок " + firstPlayer + " команды «" + engine.scoreBoard().first().name() + "»"); }
-            else if (event.getCode() == KeyCode.L) { secondPlayer = (secondPlayer % 5) + 1; info.setText("К столу выходит игрок " + secondPlayer + " команды «" + engine.scoreBoard().second().name() + "»"); }
-        });
+        root.addEventFilter(javafx.scene.input.KeyEvent.KEY_PRESSED, event -> { if (event.getCode() == KeyCode.A) onBuzzer(engine.scoreBoard().first()); else if (event.getCode() == KeyCode.L) onBuzzer(engine.scoreBoard().second()); });
         refresh(); root.requestFocus(); return root;
     }
 
@@ -51,23 +48,59 @@ public final class MainGameController {
     private VBox createControlPanel() {
         Button reverse = actionButton("Игра наоборот"); reverse.setOnAction(event -> stage.getScene().setRoot(new ReverseGameController(stage, engine.round().question(), activeTeam, this::showMain).createView()));
         Button big = actionButton("Большая игра"); big.setOnAction(event -> { try { stage.getScene().setRoot(new BigGameController(stage, questions, activeTeam, this::showMain).createView()); } catch (IllegalArgumentException error) { info.setText(error.getMessage()); } });
-        questionSelect.getItems().setAll(session.unusedQuestions()); if (!questionSelect.getItems().isEmpty()) questionSelect.setValue(questionSelect.getItems().get(0)); questionSelect.setPrefWidth(340);
+        questionSelect.getItems().setAll(session.unusedQuestions()); if (!questionSelect.getItems().isEmpty()) questionSelect.setValue(questionSelect.getItems().get(0)); questionSelect.setPrefWidth(340); questionSelect.setCellFactory(list -> questionCell()); questionSelect.setButtonCell(questionCell());
         roundTypeSelect.getItems().setAll(RoundType.values()); roundTypeSelect.setValue(RoundType.SIMPLE); roundTypeSelect.setPrefWidth(150);
         Button nextRound = actionButton("Начать выбранный раунд"); nextRound.setOnAction(event -> startSelectedRound()); Button finish = actionButton("Завершить партию"); finish.setOnAction(event -> finishGame());
-        TextField answer = new TextField(); answer.setPromptText("Ответ участника"); answer.setPrefWidth(220); Button submit = actionButton("Проверить ответ"); submit.setOnAction(event -> { engine.submitAnswer(answer.getText()); answer.clear(); refresh(); });
+        TextField answer = new TextField(); answer.setPromptText("Ответ участника"); answer.setPrefWidth(220); Button submit = actionButton("Проверить ответ"); submit.setOnAction(event -> { submitFaceoffAnswer(answer.getText()); answer.clear(); refresh(); });
         Button strike = actionButton("Засчитать промах"); strike.setOnAction(event -> { engine.addManualStrike(); refresh(); }); Button award = actionButton("Передать фонд"); award.setOnAction(event -> { engine.awardBankTo(engine.round().activeTeam()); refresh(); });
         Button finishRound = actionButton("Завершить раунд"); finishRound.setOnAction(event -> { try { int points = engine.finishRound(); info.setText("Раунд завершён, начислено: " + points); refresh(); } catch (IllegalStateException error) { info.setText(error.getMessage()); } });
         TextField opponentAnswer = new TextField(); opponentAnswer.setPromptText("Ответ соперников после 3 промахов"); opponentAnswer.setPrefWidth(280); Button opponent = actionButton("Проверить ответ соперников"); opponent.setOnAction(event -> { try { boolean accepted = engine.opponentChoosesAnswer(opponentAnswer.getText(), otherTeam()); info.setText(accepted ? "Соперники забрали фонд" : "Ответ соперников не найден"); refresh(); } catch (IllegalStateException error) { info.setText(error.getMessage()); } });
         Button firstPlus = actionButton("+10 " + engine.scoreBoard().first().name()); firstPlus.setOnAction(event -> { engine.changeScore(engine.scoreBoard().first(), 10); refresh(); }); Button firstMinus = actionButton("−10"); firstMinus.setOnAction(event -> { engine.changeScore(engine.scoreBoard().first(), -10); refresh(); });
         Button secondPlus = actionButton("+10 " + engine.scoreBoard().second().name()); secondPlus.setOnAction(event -> { engine.changeScore(engine.scoreBoard().second(), 10); refresh(); }); Button secondMinus = actionButton("−10"); secondMinus.setOnAction(event -> { engine.changeScore(engine.scoreBoard().second(), -10); refresh(); });
-        HBox modes = controlRow(reverse, big); HBox next = controlRow(new Label("Следующий раунд:"), questionSelect, roundTypeSelect, nextRound, finish); HBox answers = controlRow(answer, submit, strike, award, finishRound); HBox opponentRow = controlRow(opponentAnswer, opponent); HBox scoreControls = controlRow(new Label("Корректировка счёта:"), firstPlus, firstMinus, secondPlus, secondMinus);
-        VBox panel = new VBox(8, modes, next, answers, opponentRow, scoreControls, info); panel.setAlignment(Pos.CENTER); panel.getStyleClass().add("control-panel"); return panel;
+        HBox modes = controlRow(reverse, big); HBox next = controlRow(new Label("Выбор следующего вопроса:"), questionSelect, roundTypeSelect, nextRound, finish); HBox answers = controlRow(answer, submit, strike, award, finishRound); HBox opponentRow = controlRow(opponentAnswer, opponent); HBox scoreControls = controlRow(new Label("Изменение очков:"), firstPlus, firstMinus, secondPlus, secondMinus);
+        TitledPane scoreBlock = new TitledPane("1. Корректировка счёта", scoreControls); scoreBlock.setCollapsible(false);
+        TitledPane answersBlock = new TitledPane("2. Управление ответами", new VBox(8, answers, opponentRow)); answersBlock.setCollapsible(false);
+        TitledPane gameBlock = new TitledPane("3. Управление игрой", new VBox(8, modes, next)); gameBlock.setCollapsible(false);
+        VBox panel = new VBox(8, scoreBlock, answersBlock, gameBlock, info); panel.setAlignment(Pos.CENTER); panel.getStyleClass().add("control-panel"); return panel;
     }
 
     private HBox controlRow(javafx.scene.Node... nodes) { HBox row = new HBox(8, nodes); row.setAlignment(Pos.CENTER); return row; }
+    private ListCell<Question> questionCell() { return new ListCell<>() { @Override protected void updateItem(Question item, boolean empty) { super.updateItem(item, empty); setText(empty || item == null ? "" : item.text()); } }; }
     private Button actionButton(String text) { Button button = new Button(text); button.setMinHeight(38); button.setMinWidth(120); button.setWrapText(true); button.getStyleClass().add("control-button"); return button; }
     private VBox scorePanel(Team team) { Label name = new Label(team.name()); name.getStyleClass().add("score-name"); Label value = team == engine.scoreBoard().first() ? firstScoreValue : secondScoreValue; value.setText(String.valueOf(team.score())); value.getStyleClass().add("score-value"); VBox panel = new VBox(name, value); panel.setAlignment(Pos.CENTER); panel.setMinWidth(190); panel.getStyleClass().add("score-panel"); return panel; }
     private void open(int index) { engine.openAnswer(index); refresh(); }
+    private void onBuzzer(Team team) {
+        if (answeringTeam != null) return;
+        if (faceoffFirstTeam == null) {
+            faceoffFirstTeam = team; answeringTeam = team;
+            info.setText("Первым отвечает игрок команды «" + team.name() + "»");
+        } else if (faceoffSecondRequired && team != faceoffFirstTeam) {
+            answeringTeam = team; info.setText("Теперь отвечает игрок команды «" + team.name() + "»");
+        }
+    }
+    private void submitFaceoffAnswer(String text) {
+        if (answeringTeam == null) { info.setText("Сначала игрок должен нажать A или L"); return; }
+        int answerIndex = engine.tryOpenAnswer(text);
+        boolean correct = answerIndex >= 0;
+        if (!faceoffSecondRequired) {
+            if (correct) faceoffFirstAnswerIndex = answerIndex;
+            faceoffSecondRequired = true; answeringTeam = null;
+            info.setText(correct ? "Ответ верный. Ждём ответ игрока другой команды" : "Ответ неверный. Ждём ответ другой команды");
+            return;
+        }
+        if (!correct) {
+            engine.addManualStrike(); advancePlayers(); info.setText("Оба ответа неверны. Следующая пара игроков"); resetFaceoff(); return;
+        }
+        Team winner = answeringTeam;
+        if (faceoffFirstAnswerIndex >= 0) {
+            int firstPeople = engine.round().question().answers().get(faceoffFirstAnswerIndex).people();
+            int secondPeople = engine.round().question().answers().get(answerIndex).people();
+            if (firstPeople > secondPeople) winner = faceoffFirstTeam; else if (secondPeople > firstPeople) winner = answeringTeam;
+        }
+        activeTeam = winner; engine.setActiveTeam(winner); info.setText("Ход переходит команде «" + winner.name() + "»"); resetFaceoff();
+    }
+    private void advancePlayers() { firstPlayer = (firstPlayer % 5) + 1; secondPlayer = (secondPlayer % 5) + 1; }
+    private void resetFaceoff() { answeringTeam = null; faceoffFirstTeam = null; faceoffFirstAnswerIndex = -1; faceoffSecondRequired = false; }
     private Team otherTeam() { return activeTeam == engine.scoreBoard().first() ? engine.scoreBoard().second() : engine.scoreBoard().first(); }
     private void startSelectedRound() { if (questionSelect.getValue() == null) { info.setText("Не осталось несыгранных вопросов"); return; } try { session.startNextRound(questionSelect.getValue(), roundTypeSelect.getValue()); activeTeam = session.activeTeam(); stage.getScene().setRoot(createView()); } catch (IllegalStateException error) { info.setText(error.getMessage()); } }
     private void finishGame() { Alert confirmation = new Alert(Alert.AlertType.CONFIRMATION, "Завершить текущую партию?", ButtonType.YES, ButtonType.NO); confirmation.setHeaderText("Подтверждение завершения"); confirmation.showAndWait().filter(ButtonType.YES::equals).ifPresent(button -> { session.finish(); stage.getScene().setRoot(new ResultsController(stage, engine.scoreBoard()).createView()); }); }

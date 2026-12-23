@@ -124,6 +124,35 @@ TextField, ComboBox {
     -fx-text-fill: #b9c8ef;
 }
 
+.titled-pane {
+    -fx-text-fill: white;
+}
+
+.titled-pane > .title {
+    -fx-background-color: #263d82;
+    -fx-background-radius: 7px;
+    -fx-font-weight: bold;
+    -fx-padding: 9px 12px;
+}
+
+.titled-pane > .content {
+    -fx-background-color: rgba(255,255,255,0.06);
+    -fx-background-radius: 0 0 7px 7px;
+    -fx-border-color: transparent;
+    -fx-padding: 8px;
+}
+
+.rules-text {
+    -fx-font-size: 18px;
+    -fx-text-fill: #eaf0ff;
+    -fx-line-spacing: 5px;
+}
+
+.rules-scroll {
+    -fx-background: #101a38;
+    -fx-background-color: #101a38;
+}
+
 .section-title {
     -fx-font-size: 20px;
     -fx-font-weight: bold;

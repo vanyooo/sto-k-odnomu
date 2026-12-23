@@ -16,12 +16,17 @@ public final class GameEngine {
         round.open(index); return true;
     }
     public boolean submitAnswer(String text) {
+        int answerIndex = tryOpenAnswer(text);
+        if (answerIndex >= 0) return true;
+        round.addStrike(); return false;
+    }
+    public int tryOpenAnswer(String text) {
         requireRound(); String normalized = AnswerNormalizer.normalize(text);
         for (int i = 0; i < 6; i++) {
             Answer answer = round.question().answers().get(i);
-            if (!round.isOpened(i) && (AnswerNormalizer.normalize(answer.text()).equals(normalized) || answer.synonyms().stream().map(AnswerNormalizer::normalize).anyMatch(normalized::equals))) return openAnswer(i);
+            if (!round.isOpened(i) && (AnswerNormalizer.normalize(answer.text()).equals(normalized) || answer.synonyms().stream().map(AnswerNormalizer::normalize).anyMatch(normalized::equals))) { openAnswer(i); return i; }
         }
-        round.addStrike(); return false;
+        return -1;
     }
     public void addManualStrike() { requireRound(); round.addStrike(); }
     public boolean opponentChoosesAnswer(String text, Team opponent) {
@@ -43,5 +48,6 @@ public final class GameEngine {
     public void changeScore(Team team, int delta) { team.addScore(delta); }
     public boolean isRoundComplete() { requireRound(); return round.allAnswersOpened(); }
     public int finishRound() { requireRound(); if (!round.allAnswersOpened()) throw new IllegalStateException("Сначала откройте все ответы"); int bank = round.bank(); round.clearBank(); round.activeTeam().addScore(bank); return bank; }
+    public void setActiveTeam(Team team) { requireRound(); round.setActiveTeam(team); }
     private void requireRound() { if (round == null) throw new IllegalStateException("Раунд ещё не начат"); }
 }

@@ -34,7 +34,7 @@ public final class SetupController {
                 Team first = new Team(firstName.getText()); Team second = new Team(secondName.getText());
                 for (int i = 0; i < 10; i++) (i < 5 ? first : second).addPlayer(new Player(names[i].trim(), i + 1 == firstCaptain || i + 1 == secondCaptain));
                 var questions = new TextQuestionRepository(QuestionFileLocator.locate()).load(); if (questions.isEmpty()) throw new QuestionLoadException("Файл вопросов пуст");
-                MainGameController game = new MainGameController(stage, new GameEngine(first, second), questions);
+                RulesController game = new RulesController(stage, new GameEngine(first, second), questions);
                 stage.getScene().setRoot(game.createView());
             } catch (Exception e) { status.setText("Ошибка: " + e.getMessage()); }
         });
