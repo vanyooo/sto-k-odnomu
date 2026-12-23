@@ -65,7 +65,7 @@ public final class MainGameController {
         TitledPane scoreBlock = new TitledPane("1. Корректировка счёта", scoreControls); scoreBlock.setCollapsible(false);
         TitledPane answersBlock = new TitledPane("2. Управление ответами", new VBox(8, answers, opponentRow)); answersBlock.setCollapsible(false);
         TitledPane gameBlock = new TitledPane("3. Управление игрой", new VBox(8, modes, team, next)); gameBlock.setCollapsible(true); gameBlock.setExpanded(true);
-        scoreBlock.setExpanded(false); answersBlock.setExpanded(false);
+        scoreBlock.setExpanded(true); answersBlock.setExpanded(true);
         VBox panel = new VBox(8, scoreBlock, answersBlock, gameBlock, info); panel.setAlignment(Pos.CENTER); panel.getStyleClass().add("control-panel");
         ScrollPane scroll = new ScrollPane(panel); scroll.setFitToWidth(true); scroll.setPrefViewportHeight(300); scroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER); scroll.getStyleClass().add("control-scroll"); return new VBox(scroll);
     }
