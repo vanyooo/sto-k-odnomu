@@ -1,0 +1,10 @@
+target/
+out/
+.idea/
+*.iml
+*.class
+.classpath
+.project
+.settings/
+hs_err_pid*
+.DS_Store

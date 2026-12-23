@@ -1,0 +1,27 @@
+.root {
+    -fx-font-family: "Segoe UI", sans-serif;
+    -fx-font-size: 15px;
+    -fx-background-color: #f4f6fb;
+}
+
+Label {
+    -fx-text-fill: #18243a;
+}
+
+Button {
+    -fx-background-color: #315efb;
+    -fx-text-fill: white;
+    -fx-background-radius: 6px;
+    -fx-padding: 8px 12px;
+}
+
+Button:hover {
+    -fx-background-color: #2347c7;
+}
+
+TextField, ComboBox {
+    -fx-background-radius: 5px;
+    -fx-border-radius: 5px;
+    -fx-border-color: #c8d0e0;
+    -fx-padding: 7px;
+}
