@@ -33,6 +33,20 @@ TextField, ComboBox {
     -fx-text-fill: white;
 }
 
+.game-screen {
+    -fx-background-color: linear-gradient(to bottom, #132353, #081431);
+}
+
+.header-panel {
+    -fx-background-color: rgba(4, 12, 38, 0.72);
+    -fx-background-radius: 14px;
+    -fx-padding: 12px 18px;
+}
+
+.scoreboard {
+    -fx-padding: 5px;
+}
+
 .question-title {
     -fx-font-size: 24px;
     -fx-font-weight: bold;
@@ -85,10 +99,29 @@ TextField, ComboBox {
     -fx-background-color: #3c59ab;
 }
 
+.answer-opened {
+    -fx-background-color: #e59f2f;
+    -fx-border-color: #ffd166;
+    -fx-text-fill: #17213f;
+}
+
+.answer-opened:hover {
+    -fx-background-color: #f0b94d;
+}
+
 .control-panel {
     -fx-background-color: rgba(0,0,0,0.18);
     -fx-background-radius: 10px;
     -fx-padding: 12px;
+}
+
+.control-button {
+    -fx-font-size: 14px;
+    -fx-pref-height: 42px;
+}
+
+.muted-label {
+    -fx-text-fill: #b9c8ef;
 }
 
 .section-title {
