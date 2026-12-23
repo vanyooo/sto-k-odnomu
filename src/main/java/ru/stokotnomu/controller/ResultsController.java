@@ -15,7 +15,9 @@ public final class ResultsController {
         int first = scoreBoard.first().score(); int second = scoreBoard.second().score();
         String winner = first == second ? "Ничья" : first > second ? "Победила команда «" + scoreBoard.first().name() + "»" : "Победила команда «" + scoreBoard.second().name() + "»";
         VBox root = new VBox(14); root.setPadding(new Insets(30));
-        root.getChildren().addAll(new Label("Итоги партии"), new Label(scoreBoard.first().name() + ": " + first), new Label(scoreBoard.second().name() + ": " + second), new Label(winner));
+        root.getStyleClass().add("control-panel");
+        Label title = new Label("Итоги партии"); title.getStyleClass().add("app-title");
+        root.getChildren().addAll(title, new Label(scoreBoard.first().name() + ": " + first), new Label(scoreBoard.second().name() + ": " + second), new Label(winner));
         return root;
     }
 }

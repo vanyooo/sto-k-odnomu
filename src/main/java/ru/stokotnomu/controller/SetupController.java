@@ -19,6 +19,7 @@ public final class SetupController {
 
     public Parent createView() {
         VBox root = new VBox(10); root.setPadding(new Insets(20));
+        root.getStyleClass().add("control-panel");
         TextField firstName = new TextField("Команда 1"); TextField secondName = new TextField("Команда 2");
         TextField players = new TextField(); players.setPromptText("10 имён через запятую");
         TextField captains = new TextField(); captains.setPromptText("Номера капитанов: например 1, 6");
@@ -37,7 +38,8 @@ public final class SetupController {
                 stage.getScene().setRoot(game.createView());
             } catch (Exception e) { status.setText("Ошибка: " + e.getMessage()); }
         });
-        root.getChildren().addAll(new Label("Название первой команды"), firstName, new Label("Название второй команды"), secondName, new Label("Игроки 1–5 первой команды, затем 6–10 второй"), players, new Label("Номера капитанов"), captains, start, status);
+        Label title = new Label("Настройка партии"); title.getStyleClass().add("app-title");
+        root.getChildren().addAll(title, new Label("Название первой команды"), firstName, new Label("Название второй команды"), secondName, new Label("Игроки 1–5 первой команды, затем 6–10 второй"), players, new Label("Номера капитанов"), captains, start, status);
         return root;
     }
 }
