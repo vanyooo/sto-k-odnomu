@@ -124,6 +124,27 @@ TextField, ComboBox {
     -fx-text-fill: #b9c8ef;
 }
 
+.buzzer-hint {
+    -fx-font-size: 15px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #8fd3ff;
+}
+
+.turn-label {
+    -fx-font-size: 17px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #ffd166;
+}
+
+.control-scroll {
+    -fx-background-color: transparent;
+    -fx-background: transparent;
+}
+
+.control-scroll > .viewport {
+    -fx-background-color: transparent;
+}
+
 .titled-pane {
     -fx-text-fill: white;
 }

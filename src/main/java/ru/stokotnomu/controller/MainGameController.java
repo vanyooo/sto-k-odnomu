@@ -15,7 +15,7 @@ import java.util.List;
 
 public final class MainGameController {
     private final Stage stage; private final GameEngine engine; private final GameSession session; private final List<Question> questions;
-    private final Label bank = new Label(); private final Label strikes = new Label(); private final Label info = new Label();
+    private final Label bank = new Label(); private final Label strikes = new Label(); private final Label info = new Label(); private final Label turnLabel = new Label("Текущий ход: нажмите A или L");
     private final Label firstScoreValue = new Label(); private final Label secondScoreValue = new Label();
     private final Button[] answerButtons = new Button[6]; private final ComboBox<Question> questionSelect = new ComboBox<>(); private final ComboBox<RoundType> roundTypeSelect = new ComboBox<>();
     private Team activeTeam; private Team answeringTeam; private Team faceoffFirstTeam; private int faceoffFirstAnswerIndex = -1; private boolean faceoffSecondRequired; private int firstPlayer; private int secondPlayer;
@@ -36,7 +36,9 @@ public final class MainGameController {
         VBox bankBox = new VBox(bank, strikes); bankBox.setAlignment(Pos.CENTER); bank.getStyleClass().add("bank-label"); strikes.getStyleClass().add("strike-label");
         HBox scoreRow = new HBox(30, scorePanel(engine.scoreBoard().first()), bankBox, scorePanel(engine.scoreBoard().second())); scoreRow.setAlignment(Pos.CENTER); scoreRow.getStyleClass().add("scoreboard");
         Label captains = new Label("Капитаны: " + captainName(engine.scoreBoard().first()) + " / " + captainName(engine.scoreBoard().second())); captains.getStyleClass().add("muted-label"); captains.setMaxWidth(Double.MAX_VALUE); captains.setAlignment(Pos.CENTER);
-        VBox header = new VBox(5, title, question, scoreRow, captains); header.setAlignment(Pos.CENTER); header.getStyleClass().add("header-panel"); return header;
+        Label buzzerHint = new Label("Выход к кнопкам: A — " + engine.scoreBoard().first().name() + " | L — " + engine.scoreBoard().second().name()); buzzerHint.getStyleClass().add("buzzer-hint"); buzzerHint.setMaxWidth(Double.MAX_VALUE); buzzerHint.setAlignment(Pos.CENTER);
+        turnLabel.getStyleClass().add("turn-label"); turnLabel.setMaxWidth(Double.MAX_VALUE); turnLabel.setAlignment(Pos.CENTER);
+        VBox header = new VBox(5, title, question, scoreRow, captains, buzzerHint, turnLabel); header.setAlignment(Pos.CENTER); header.getStyleClass().add("header-panel"); return header;
     }
 
     private StackPane createAnswerBoard() {
@@ -57,11 +59,15 @@ public final class MainGameController {
         TextField opponentAnswer = new TextField(); opponentAnswer.setPromptText("Ответ соперников после 3 промахов"); opponentAnswer.setPrefWidth(280); Button opponent = actionButton("Проверить ответ соперников"); opponent.setOnAction(event -> { try { boolean accepted = engine.opponentChoosesAnswer(opponentAnswer.getText(), otherTeam()); info.setText(accepted ? "Соперники забрали фонд" : "Ответ соперников не найден"); refresh(); } catch (IllegalStateException error) { info.setText(error.getMessage()); } });
         Button firstPlus = actionButton("+10 " + engine.scoreBoard().first().name()); firstPlus.setOnAction(event -> { engine.changeScore(engine.scoreBoard().first(), 10); refresh(); }); Button firstMinus = actionButton("−10"); firstMinus.setOnAction(event -> { engine.changeScore(engine.scoreBoard().first(), -10); refresh(); });
         Button secondPlus = actionButton("+10 " + engine.scoreBoard().second().name()); secondPlus.setOnAction(event -> { engine.changeScore(engine.scoreBoard().second(), 10); refresh(); }); Button secondMinus = actionButton("−10"); secondMinus.setOnAction(event -> { engine.changeScore(engine.scoreBoard().second(), -10); refresh(); });
-        HBox modes = controlRow(reverse, big); HBox next = controlRow(new Label("Выбор следующего вопроса:"), questionSelect, roundTypeSelect, nextRound, finish); HBox answers = controlRow(answer, submit, strike, award, finishRound); HBox opponentRow = controlRow(opponentAnswer, opponent); HBox scoreControls = controlRow(new Label("Изменение очков:"), firstPlus, firstMinus, secondPlus, secondMinus);
+        ComboBox<String> teamSelect = new ComboBox<>(); teamSelect.getItems().addAll(engine.scoreBoard().first().name(), engine.scoreBoard().second().name()); teamSelect.setValue(activeTeam.name()); teamSelect.setPrefWidth(190);
+        Button chooseTeam = actionButton("Выбрать команду"); chooseTeam.setOnAction(event -> { activeTeam = teamSelect.getValue().equals(engine.scoreBoard().first().name()) ? engine.scoreBoard().first() : engine.scoreBoard().second(); engine.setActiveTeam(activeTeam); resetFaceoff(); turnLabel.setText("Текущий ход: команда «" + activeTeam.name() + "»"); info.setText("Ведущий выбрал команду «" + activeTeam.name() + "»"); });
+        HBox modes = controlRow(reverse, big); HBox next = controlRow(new Label("Выбор следующего вопроса:"), questionSelect, roundTypeSelect, nextRound, finish); HBox team = controlRow(new Label("Команда в ходе:"), teamSelect, chooseTeam); HBox answers = controlRow(answer, submit, strike, award, finishRound); HBox opponentRow = controlRow(opponentAnswer, opponent); HBox scoreControls = controlRow(new Label("Изменение очков:"), firstPlus, firstMinus, secondPlus, secondMinus);
         TitledPane scoreBlock = new TitledPane("1. Корректировка счёта", scoreControls); scoreBlock.setCollapsible(false);
         TitledPane answersBlock = new TitledPane("2. Управление ответами", new VBox(8, answers, opponentRow)); answersBlock.setCollapsible(false);
-        TitledPane gameBlock = new TitledPane("3. Управление игрой", new VBox(8, modes, next)); gameBlock.setCollapsible(false);
-        VBox panel = new VBox(8, scoreBlock, answersBlock, gameBlock, info); panel.setAlignment(Pos.CENTER); panel.getStyleClass().add("control-panel"); return panel;
+        TitledPane gameBlock = new TitledPane("3. Управление игрой", new VBox(8, modes, team, next)); gameBlock.setCollapsible(true); gameBlock.setExpanded(true);
+        scoreBlock.setExpanded(false); answersBlock.setExpanded(false);
+        VBox panel = new VBox(8, scoreBlock, answersBlock, gameBlock, info); panel.setAlignment(Pos.CENTER); panel.getStyleClass().add("control-panel");
+        ScrollPane scroll = new ScrollPane(panel); scroll.setFitToWidth(true); scroll.setPrefViewportHeight(300); scroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER); scroll.getStyleClass().add("control-scroll"); return new VBox(scroll);
     }
 
     private HBox controlRow(javafx.scene.Node... nodes) { HBox row = new HBox(8, nodes); row.setAlignment(Pos.CENTER); return row; }
@@ -73,9 +79,9 @@ public final class MainGameController {
         if (answeringTeam != null) return;
         if (faceoffFirstTeam == null) {
             faceoffFirstTeam = team; answeringTeam = team;
-            info.setText("Первым отвечает игрок команды «" + team.name() + "»");
+            info.setText("Первым отвечает игрок команды «" + team.name() + "»"); turnLabel.setText("Текущий ответ: команда «" + team.name() + "»");
         } else if (faceoffSecondRequired && team != faceoffFirstTeam) {
-            answeringTeam = team; info.setText("Теперь отвечает игрок команды «" + team.name() + "»");
+            answeringTeam = team; info.setText("Теперь отвечает игрок команды «" + team.name() + "»"); turnLabel.setText("Текущий ответ: команда «" + team.name() + "»");
         }
     }
     private void submitFaceoffAnswer(String text) {
